@@ -69,7 +69,7 @@ Token tokenizer(char* input, int* token_quantity, int* i) {
 		
 		*token_quantity += 1;
 		return (Token) {NUMBER_TYPE, 'N', 0, num_value};
-	}	
+	}
 
 	if (isalpha(input[*i])) {
 		if (input[*i] == 's') {
