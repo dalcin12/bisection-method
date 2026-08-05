@@ -65,8 +65,6 @@ Token tokenizer(char* input, int* token_quantity, int* i) {
 			aux -= 1;
 		}
 
-		printf("\n%d\n", num_value);
-		
 		*token_quantity += 1;
 		return (Token) {NUMBER_TYPE, 'N', 0, num_value};
 	}
@@ -134,269 +132,127 @@ Token tokenizer(char* input, int* token_quantity, int* i) {
 	return (Token) {NULL_TYPE, 0, 0, 0};
 }
 
-void do_operation(Token* tokens, double* accumul, double num, int i) {
-	double accumulator = *accumul;
-	double xr = num;
-	switch(tokens[i + 1].type) {
-		case PLUS_TYPE:
-			if (tokens[i].type == VARIABLE_TYPE) {
-				accumulator += tokens[i + 2].type == NUMBER_TYPE ? xr + tokens[i + 2].num_value : xr + xr;
-			}
-			break;
-
-		case MINUS_TYPE:
-			if (tokens[i].type == VARIABLE_TYPE) {
-				accumulator += tokens[i + 2].type == NUMBER_TYPE ? xr - tokens[i + 2].num_value: xr - xr;
-			}
-			break;
-
-		case MULTIPLY_TYPE:
-			if (tokens[i].type == VARIABLE_TYPE) {
-				accumulator += tokens[i + 2].type == NUMBER_TYPE ? xr * tokens[i + 2].num_value : xr * xr;
-			}		
-			break;
-
-		case DIVIDE_TYPE:
-			if (tokens[i].type == VARIABLE_TYPE) {
-				accumulator += tokens[i + 2].type == NUMBER_TYPE ? xr / tokens[i + 2].num_value : xr / xr;
-			}
-			break;
-
-		case EXPONENTIAL_TYPE:
-			if (tokens[i].type == VARIABLE_TYPE) {
-				accumulator += tokens[i + 2].type == NUMBER_TYPE ? pow(xr, tokens[i + 2].num_value) : pow(xr, xr);
-			}
-			break;
-
-		default:
-			printf("[ERRO] Erro ao encontrar o operador.\n");
-			exit(1);
-			break;
+void rearrange_array(Token* tokens, int token_quantity, int pos, int times) {
+	for (int j = 0; j < times; j++) {
+		for (int i = pos; i < token_quantity; i++) {
+			tokens[i] = tokens[i + 1];
+		}
 	}
-
-	*accumul = accumulator;
 }
 
-double interpretator(Token* tokens, int* token_quantity, double xr) {
-	double accumulator = 0;
-	//printf("token quantity == %d\n", *token_quantity);
-	
-	/*
-	int j = 0;
+double interpretator(Token* tokens_og, int* token_quantity, double xr) {
+	int quantity = *token_quantity;
+
 	double result = 0;
-	while (tokens[j].type != EOF_TYPE) {
-		if (tokens[j].type == EXPONENTIAL_TYPE) {
-			if (tokens[j - 1].type == VARIABLE_TYPE) {
-				if (tokens[j + 1].type == VARIABLE_TYPE) { // exemplo: x ^ x
-					result = pow(xr, xr);
-					accumulator += result;
-					tokens[j - 1] = (Token) {NUMBER_TYPE, result, 0};
-					j += 1;
-					continue;
-				}
 
-				if (tokens[j + 1].type == NUMBER_TYPE) { // exemplo: x ^ 2
-					result = pow(xr, (tokens[j + 1].value - '0'));
-					accumulator += result;
-					tokens[j - 1] = (Token) {NUMBER_TYPE, result, 0};
-					j += 1;
-					continue;
-				}
-			}
-
-			if (tokens[j - 1].type == NUMBER_TYPE) {
-				if (tokens[j + 1].type == VARIABLE_TYPE) { // exemplo: 2 ^ x
-					result = pow((tokens[j + 1].value - '0'), xr);
-					accumulator += result;
-					tokens[j - 1] = (Token) {NUMBER_TYPE, result, 0};
-					j += 1;
-					continue;
-				}
-
-				if (tokens[j + 1].type == NUMBER_TYPE) { // exemplo: 2 ^ 2
-					result = pow((tokens[j - 1].value - '0'), (tokens[j + 1].value - '0'));
-					accumulator += result;
-					tokens[j - 1] = (Token) {NUMBER_TYPE, result, 0};
-					j += 1;
-					continue;
-				}
-			}
-		}
-
-		j += 1;
-	}
-
-	j = 0;
-	
-	while (tokens[j].type != EOF_TYPE) {
-		if (tokens[j].type == MULTIPLY_TYPE) {
-			if (tokens[j - 1].type == VARIABLE_TYPE) {
-				if (tokens[j + 1].type == VARIABLE_TYPE) { // exemplo: x * x
-					result = xr * xr;
-					accumulator += result;
-					tokens[j - 1] = (Token) {NUMBER_TYPE, result, 0};
-					j += 1;
-					continue;
-				}
-
-				if (tokens[j + 1].type == NUMBER_TYPE) { // exemplo: x * 2
-					result = xr * (tokens[j + 1].value - '0');
-					accumulator += result;
-					tokens[j - 1] = (Token) {NUMBER_TYPE, result, 0};
-					j += 1;
-					continue;
-				}
-			}
-
-			if (tokens[j - 1].type == NUMBER_TYPE) {
-				if (tokens[j + 1].type == VARIABLE_TYPE) { // exemplo: 2 * x
-					result = (tokens[j + 1].value - '0') * xr;
-					accumulator += result;
-					tokens[j - 1] = (Token) {NUMBER_TYPE, result, 0};
-					j += 1;
-					continue;
-				}
-
-				if (tokens[j + 1].type == NUMBER_TYPE) { // exemplo: 2 * 2
-					result = (tokens[j - 1].value - '0') * (tokens[j + 1].value - '0');
-					accumulator += result;
-					tokens[j - 1] = (Token) {NUMBER_TYPE, result, 0};
-					j += 1;
-					continue;
-				}
-			}	
-		}
-
-		j += 1;
-	}
-	
-	j = 0;
-	
-	while (tokens[j].type != EOF_TYPE) {
-		if (tokens[j].type == DIVIDE_TYPE) {
-			if (tokens[j - 1].type == VARIABLE_TYPE) {
-				if (tokens[j + 1].type == VARIABLE_TYPE) { // exemplo: x / x
-					result = xr / xr;
-					accumulator += result;
-					tokens[j - 1] = (Token) {NUMBER_TYPE, result, 0};
-					j += 1;
-					continue;
-				}
-
-				if (tokens[j + 1].type == NUMBER_TYPE) { // exemplo: x / 2
-					result = xr / (tokens[j + 1].value - '0');
-					accumulator += result;
-					tokens[j - 1] = (Token) {NUMBER_TYPE, result, 0};
-					j += 1;
-					continue;
-				}
-			}
-
-			if (tokens[j - 1].type == NUMBER_TYPE) {
-				if (tokens[j + 1].type == VARIABLE_TYPE) { // exemplo: 2 / x
-					result = (tokens[j + 1].value - '0') / xr;
-					accumulator += result;
-					tokens[j - 1] = (Token) {NUMBER_TYPE, result, 0};
-					j += 1;
-					continue;
-				}
-
-				if (tokens[j + 1].type == NUMBER_TYPE) { // exemplo: 2 / 2
-					result = (tokens[j - 1].value - '0') / (tokens[j + 1].value - '0');
-					accumulator += result;
-					tokens[j - 1] = (Token) {NUMBER_TYPE, result, 0};
-					j += 1;
-					continue;
-				}
-			}		
-	}
-
-		j += 1;
-	}
-
-	*/
+	Token tokens[*token_quantity];
 
 	for (int i = 0; i < *token_quantity; i++) {
-		if (tokens[i].type == VARIABLE_TYPE && tokens[i + 1].operator == 1 && (tokens[i + 2].type == NUMBER_TYPE || tokens[i + 2].type == VARIABLE_TYPE)) {
-			do_operation(tokens, &accumulator, xr, i);
-			i += 2;
-			continue;
-		}
-
-		if (tokens[i].type == NUMBER_TYPE && tokens[i + 1].operator == 1) {
-			switch(tokens[i + 1].type) {
-				case PLUS_TYPE:
-					accumulator += tokens[i + 2].type == NUMBER_TYPE ? tokens[i].num_value + tokens[i + 2].num_value : tokens[i].num_value + xr;
-					break;
-
-				case MINUS_TYPE:
-					accumulator += tokens[i + 2].type == NUMBER_TYPE ? tokens[i].num_value - tokens[i + 2].num_value : tokens[i].num_value - xr;
-					break;
-
-				case MULTIPLY_TYPE:
-					accumulator += tokens[i + 2].type == NUMBER_TYPE ? tokens[i].num_value * tokens[i + 2].num_value : tokens[i].num_value * xr;
-					break;
-
-				case DIVIDE_TYPE:
-					accumulator += tokens[i + 2].type == NUMBER_TYPE ? tokens[i].num_value / tokens[i + 2].num_value : tokens[i].num_value / xr;
-					break;
-
-				case EXPONENTIAL_TYPE:
-					accumulator += tokens[i + 2].type == NUMBER_TYPE ? pow(tokens[i].num_value, tokens[i + 2].num_value) : pow(tokens[i].num_value, xr);
-					break;
-
-				default:
-					printf("[ERROR1]");
-					break;
-			}
-
-			i += 2;
-			continue;
-		}
-		
-		if (tokens[i].operator == 1 && (tokens[i + 1].type == NUMBER_TYPE || tokens[i + 1].type == VARIABLE_TYPE)) {
-			switch(tokens[i].type) {
-				case PLUS_TYPE:
-					accumulator += tokens[i + 1].type == NUMBER_TYPE ? tokens[i + 1].num_value : xr;
-					break;
-
-				case MINUS_TYPE:
-					accumulator -= tokens[i + 1].type == NUMBER_TYPE ? tokens[i + 1].num_value: xr;
-					break;
-
-				case MULTIPLY_TYPE:
-					accumulator *= tokens[i + 1].type == NUMBER_TYPE ? tokens[i + 1].num_value : xr;
-					break;
-
-				case DIVIDE_TYPE:
-					accumulator /= tokens[i + 1].type == NUMBER_TYPE ? tokens[i + 1].num_value : xr;
-					break;
-
-				case EXPONENTIAL_TYPE:
-					if (tokens[i + 1].type == NUMBER_TYPE) 
-						accumulator = pow(accumulator, tokens[i + 1].num_value);
-					else
-						accumulator = pow(accumulator, xr);
-					break;
-				default:
-					printf("[ERROR2]");
-					exit(1);
-					break;
-			}
-			i += 1;
-			continue;
-		}
+		tokens[i] = tokens_og[i];
 	}
 
-	//printf("acumulador == %.6lf, quando x == %.6lf\n", accumulator, xr);
-	return accumulator;
+	while (quantity > 0) {
+		for (int i = 0; i < *token_quantity; i++) {
+			if (tokens[i].value == '^') {
+				if (tokens[i - 1].type == NUMBER_TYPE) {
+					if (tokens[i + 1].type == NUMBER_TYPE) result = pow(tokens[i - 1].num_value, tokens[i + 1].num_value);
+					if (tokens[i + 1].type == VARIABLE_TYPE) result = pow(tokens[i - 1].num_value, xr);
+				}
+
+				if (tokens[i - 1].type == VARIABLE_TYPE) {
+					if (tokens[i + 1].type == NUMBER_TYPE) result = pow(xr, tokens[i + 1].num_value);
+					if (tokens[i + 1].type == VARIABLE_TYPE) result = pow(xr, xr);
+				}
+
+				tokens[i - 1] = (Token) {NUMBER_TYPE, 'N', 0, result};
+				rearrange_array(tokens, quantity, i, 2);
+				quantity -= 2;
+			}
+		}
+	
+		for (int i = 0; i < *token_quantity; i++) {
+			if (tokens[i].value == '*') {
+				if (tokens[i - 1].type == NUMBER_TYPE) {
+					if (tokens[i + 1].type == NUMBER_TYPE) result = tokens[i - 1].num_value * tokens[i + 1].num_value;
+					if (tokens[i + 1].type == VARIABLE_TYPE) result = tokens[i - 1].num_value * xr;
+				}
+
+				if (tokens[i - 1].type == VARIABLE_TYPE) {
+					if (tokens[i + 1].type == NUMBER_TYPE) result = xr * tokens[i + 1].num_value;
+					if (tokens[i + 1].type == VARIABLE_TYPE) result = xr * xr;
+				}
+
+				tokens[i - 1] = (Token) {NUMBER_TYPE, 'N', 0, result};
+				rearrange_array(tokens, quantity, i, 2);
+				quantity -= 2;
+			}
+		}
+
+		for (int i = 0; i < *token_quantity; i++) {
+			if (tokens[i].value == '/') {
+				if (tokens[i - 1].type == NUMBER_TYPE) {
+					if (tokens[i + 1].type == NUMBER_TYPE) result = tokens[i - 1].num_value / tokens[i + 1].num_value;
+					if (tokens[i + 1].type == VARIABLE_TYPE) result = tokens[i - 1].num_value / xr;
+				}
+
+				if (tokens[i - 1].type == VARIABLE_TYPE) {
+					if (tokens[i + 1].type == NUMBER_TYPE) result = xr / tokens[i + 1].num_value;
+					if (tokens[i + 1].type == VARIABLE_TYPE) result = xr / xr;
+				}
+
+				tokens[i - 1] = (Token) {NUMBER_TYPE, 'N', 0, result};
+				rearrange_array(tokens, quantity, i, 2);
+				quantity -= 2;
+			}
+		}
+
+		for (int i = 0; i < *token_quantity; i++) {
+			if (tokens[i].value == '-') {
+				if (tokens[i - 1].type == NUMBER_TYPE) {
+					if (tokens[i + 1].type == NUMBER_TYPE) result = tokens[i - 1].num_value - tokens[i + 1].num_value;
+					if (tokens[i + 1].type == VARIABLE_TYPE) result = tokens[i - 1].num_value - xr;
+				}
+
+				if (tokens[i - 1].type == VARIABLE_TYPE) {
+					if (tokens[i + 1].type == NUMBER_TYPE) result = xr - tokens[i + 1].num_value;
+					if (tokens[i + 1].type == VARIABLE_TYPE) result = xr - xr;
+				}
+
+				tokens[i - 1] = (Token) {NUMBER_TYPE, 'N', 0, result};
+				rearrange_array(tokens, quantity, i, 2);
+				quantity -= 2;
+			}
+		}
+
+		for (int i = 0; i < *token_quantity; i++) {
+			if (tokens[i].value == '+') {
+				if (tokens[i - 1].type == NUMBER_TYPE) {
+					if (tokens[i + 1].type == NUMBER_TYPE) result = tokens[i - 1].num_value + tokens[i + 1].num_value;
+					if (tokens[i + 1].type == VARIABLE_TYPE) result = tokens[i - 1].num_value + xr;
+				}
+
+				if (tokens[i - 1].type == VARIABLE_TYPE) {
+					if (tokens[i + 1].type == NUMBER_TYPE) result = xr + tokens[i + 1].num_value;
+					if (tokens[i + 1].type == VARIABLE_TYPE) result = xr + xr;
+				}
+
+				tokens[i - 1] = (Token) {NUMBER_TYPE, 'N', 0, result};
+				rearrange_array(tokens, quantity, i, 2);
+				quantity -= 2;
+			}
+		}
+	
+		quantity -= 1;
+	}
+	
+	return tokens[0].num_value;
 }
 
 void bisection(double xl, double xu, double tol, Token* tokens, int* token_quantity) {
 	
 	double xr = (xl + xu) / 2;
 	if (interpretator(tokens, token_quantity, xl) * interpretator(tokens, token_quantity, xu) > 0) {
-		printf("[ERRO] Erro ao encontrar raíz. O intervalo fornecido não possui raízes.\n");
+		printf("[ERRO] Erro ao encontrar raíz. Não foi possível garantir que há raízes no intervalo dado.\n");
 		exit(1);
 	}
 
@@ -463,10 +319,8 @@ int main(void) {
 		printf("Token[%d].type == %d || Token[%d].value == %c || Token[%d].operator == %d || Token[%d].num_value == %.6lf\n", i, tokens[i].type, i, tokens[i].value, i, tokens[i].operator, i, tokens[i].num_value);
 	}
 
-	//interpretator(tokens, &token_quantity, 6);
-
 	get_info(&xl, &xu, &tol);
 	bisection(xl, xu, tol, tokens, &token_quantity);
-
+	
 	return 0;
 }
