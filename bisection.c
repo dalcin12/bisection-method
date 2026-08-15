@@ -109,10 +109,10 @@ Token tokenizer(char* input, int* token_quantity, int* i) {
 			}
 		}
 
-		if (input[*i] == '|') {
+		if (input[*i] == 'e') {
 			*token_quantity += 1;
 			*i += 1;
-			return (Token) {ABS_TYPE, '|', 0, 0};
+			return (Token) {NUMBER_TYPE, 'e', 0, M_E};
 		}
 
 		*token_quantity += 1;
@@ -161,6 +161,12 @@ Token tokenizer(char* input, int* token_quantity, int* i) {
 			*token_quantity += 1;
 			*i += 1;
 			return (Token) {RIGHT_PARENTHESIS_TYPE, input[*i - 1], 0, 0};
+		}
+
+		if (input[*i] == '|') {
+			*token_quantity += 1;
+			*i += 1;
+			return (Token) {ABS_TYPE, input[*i - 1], 0, 0};
 		}
 	}
 
@@ -298,10 +304,10 @@ void calc_sine(Token* tokens, int* token_quantity, double xr, int i) {
 	//}
 	
 	calculate(temp_tokens, &cont, xr);
-	printf("temp_tokens[0] = %.6lf\n", temp_tokens[0].num_value);
+	//printf("temp_tokens[0] = %.6lf\n", temp_tokens[0].num_value);
 
 	double res = sin(temp_tokens[0].num_value);
-	printf("sin(argumento): %.6lf\n", res);
+	//printf("sin(argumento): %.6lf\n", res);
 	tokens[i] = (Token) {NUMBER_TYPE, 'N', 0, res};
 	rearrange_array(tokens, *token_quantity, i + 1, cont + 2);
 
@@ -329,10 +335,10 @@ void calc_cos(Token* tokens, int* token_quantity, double xr, int i) {
 	//}
 	
 	calculate(temp_tokens, &cont, xr);
-	printf("temp_tokens[0] = %.6lf\n", temp_tokens[0].num_value);
+	//printf("temp_tokens[0] = %.6lf\n", temp_tokens[0].num_value);
 
 	double res = cos(temp_tokens[0].num_value);
-	printf("cos(argumento): %.6lf\n", res);
+	//printf("cos(argumento): %.6lf\n", res);
 	tokens[i] = (Token) {NUMBER_TYPE, 'N', 0, res};
 	rearrange_array(tokens, *token_quantity, i + 1, cont + 2);
 
@@ -360,10 +366,10 @@ void calc_tan(Token* tokens, int* token_quantity, double xr, int i) {
 	//}
 	
 	calculate(temp_tokens, &cont, xr);
-	printf("temp_tokens[0] = %.6lf\n", temp_tokens[0].num_value);
+	//printf("temp_tokens[0] = %.6lf\n", temp_tokens[0].num_value);
 
 	double res = tan(temp_tokens[0].num_value);
-	printf("tan(argumento): %.6lf\n", res);
+	//printf("tan(argumento): %.6lf\n", res);
 	tokens[i] = (Token) {NUMBER_TYPE, 'N', 0, res};
 	rearrange_array(tokens, *token_quantity, i + 1, cont + 2);
 
@@ -391,10 +397,10 @@ void calc_ln(Token* tokens, int* token_quantity, double xr, int i) {
 	//}
 	
 	calculate(temp_tokens, &cont, xr);
-	printf("temp_tokens[0] = %.6lf\n", temp_tokens[0].num_value);
+	//printf("temp_tokens[0] = %.6lf\n", temp_tokens[0].num_value);
 
 	double res = log(temp_tokens[0].num_value);
-	printf("ln(argumento): %.6lf\n", res);
+	//printf("ln(argumento): %.6lf\n", res);
 	tokens[i] = (Token) {NUMBER_TYPE, 'N', 0, res};
 	rearrange_array(tokens, *token_quantity, i + 1, cont + 2);
 
@@ -422,60 +428,54 @@ void calc_sqrt(Token* tokens, int* token_quantity, double xr, int i) {
 	//}
 	
 	calculate(temp_tokens, &cont, xr);
-	printf("temp_tokens[0] = %.6lf\n", temp_tokens[0].num_value);
+	//printf("temp_tokens[0] = %.6lf\n", temp_tokens[0].num_value);
 
 	double res = sqrt(temp_tokens[0].num_value);
-	printf("sqrt(argumento): %.6lf\n", res);
+	//printf("sqrt(argumento): %.6lf\n", res);
 	tokens[i] = (Token) {NUMBER_TYPE, 'N', 0, res};
+
 	rearrange_array(tokens, *token_quantity, i + 1, cont + 2);
 
 	*token_quantity = *token_quantity - (cont + 2);
 }
 
-double interpretator(Token* tokens_og, int* token_quantity, double xr) {
-	Token tokens[*token_quantity];
-
-	for (int i = 0; i < *token_quantity; i++) {
+double interpretator(Token* tokens_og, int* qty, double xr) {
+	Token tokens[*qty];
+	int token_quantity = *qty;
+	for (int i = 0; i < token_quantity; i++) {
 		tokens[i] = tokens_og[i];
 	}
+
+	for (int i = token_quantity - 1; i >= 0; i--) {
+		if (tokens[i + 1].type == LEFT_PARENTHESIS_TYPE) {
+			switch(tokens[i].type) {
+				case SINE_TYPE:
+					calc_sine(tokens, &token_quantity, xr, i);
+					break;
+				case COS_TYPE:
+					calc_cos(tokens, &token_quantity, xr, i);
+					break;
+				case TAN_TYPE:
+					calc_tan(tokens, &token_quantity, xr, i);
+					break;
+				case LN_TYPE:
+					calc_ln(tokens, &token_quantity, xr, i);
+					break;
+				case SQRT_TYPE:
+					calc_sqrt(tokens, &token_quantity, xr, i);
+					break;
+				default:
+					break;
+			}
+		}
+	}
 	
-	// --- SENO ---
-	for (int i = *token_quantity; i >= 0; i--) {
-		if (tokens[i].type == SINE_TYPE && tokens[i + 1].type == LEFT_PARENTHESIS_TYPE) {
-			calc_sine(tokens, token_quantity, xr, i);
-		}
-	}
-	// --- COSSENO ---
-	for (int i = *token_quantity; i >= 0; i--) {
-		if (tokens[i].type == COS_TYPE && tokens[i + 1].type == LEFT_PARENTHESIS_TYPE) {
-			calc_cos(tokens, token_quantity, xr, i);
-		}
-	}
-	// --- TANGENTE ---
-	for (int i = *token_quantity; i >= 0; i--) {
-		if (tokens[i].type == TAN_TYPE && tokens[i + 1].type == LEFT_PARENTHESIS_TYPE) {
-			calc_tan(tokens, token_quantity, xr, i);
-		}
-	}
-
-	// --- LOG NATURAL ---
-	for (int i = *token_quantity; i >= 0; i--) {
-		if (tokens[i].type == LN_TYPE && tokens[i + 1].type == LEFT_PARENTHESIS_TYPE) {
-			calc_ln(tokens, token_quantity, xr, i);
-		}
-	}
-
-	// --- RAIZ ---
-	for (int i = *token_quantity; i >= 0; i--) {
-		if (tokens[i].type == SQRT_TYPE && tokens[i + 1].type == LEFT_PARENTHESIS_TYPE) {
-			calc_sqrt(tokens, token_quantity, xr, i);
-		}
-	}
-
-	for (int i = 0; i < *token_quantity; i++) {
+	/*
+	for (int i = 0; i < token_quantity; i++) {
 		printf("Token[%d].type == %d || Token[%d].value == %c || Token[%d].operator == %d || Token[%d].num_value == %.6lf\n", i, tokens[i].type, i, tokens[i].value, i, tokens[i].operator, i, tokens[i].num_value);
-	}	
-	//calculate(tokens, token_quantity, xr);
+	}
+	*/
+	calculate(tokens, &token_quantity, xr);
 	
 	return tokens[0].num_value;
 }
@@ -551,8 +551,8 @@ int main(void) {
 	}
 
 	get_info(&xl, &xu, &tol);
-	interpretator(tokens, &token_quantity, 2);
-	//bisection(xl, xu, tol, tokens, &token_quantity);
+	//interpretator(tokens, &token_quantity, 2);
+	bisection(xl, xu, tol, tokens, &token_quantity);
 	
 	return 0;
 }
