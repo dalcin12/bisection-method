@@ -191,19 +191,60 @@ void calculate(Token* tokens, int* qty, double xr) {
 
 		for (int i = 0; i < *qty; i++) {
 			if (tokens[i].value == '^') {
-				if (tokens[i - 1].type == NUMBER_TYPE) {
-					if (tokens[i + 1].type == NUMBER_TYPE) result = pow(tokens[i - 1].num_value, tokens[i + 1].num_value);
-					if (tokens[i + 1].type == VARIABLE_TYPE) result = pow(tokens[i - 1].num_value, xr);
+				if (tokens[i + 1].type == LEFT_PARENTHESIS_TYPE) {
+					int cont = 0;
+					int j = i + 2;
+					while (tokens[j].type != RIGHT_PARENTHESIS_TYPE) {
+						j += 1;
+						cont += 1;
+					}
+					
+					Token temp_tokens[cont];
+					
+					j = i + 2;
+					for (int k = 0; k < cont; k++) {
+						temp_tokens[k] = tokens[j];
+						j += 1;
+					}
+
+					for (int i = 0; i < cont; i++) {
+						printf("Token[%d].type == %d || Token[%d].value == %c || Token[%d].operator == %d || Token[%d].num_value == %.6lf\n", i, temp_tokens[i].type, i, temp_tokens[i].value, i, temp_tokens[i].operator, i, temp_tokens[i].num_value);
+					}
+					
+					calculate(temp_tokens, &cont, xr);
+					double res = 0;				
+					if (tokens[i - 1].type == NUMBER_TYPE) {
+						res = pow(tokens[i - 1].num_value, temp_tokens[0].num_value);
+					}
+					
+					if (tokens[i - 1].type == VARIABLE_TYPE) {
+						res = pow(xr, temp_tokens[0].num_value);
+					}
+
+					printf("res: %.6lf\n", res);
+
+					tokens[i - 1] = (Token) {NUMBER_TYPE, 'N', 0, res};
+					rearrange_array(tokens, *qty, i, cont + 3);
+
+					quantity = quantity - (cont + 3);
+					*qty = *qty - (cont + 3);
+				} else {
+
+					if (tokens[i - 1].type == NUMBER_TYPE) {
+						if (tokens[i + 1].type == NUMBER_TYPE) result = pow(tokens[i - 1].num_value, tokens[i + 1].num_value);
+						if (tokens[i + 1].type == VARIABLE_TYPE) result = pow(tokens[i - 1].num_value, xr);
+					}
+
+					if (tokens[i - 1].type == VARIABLE_TYPE) {
+						if (tokens[i + 1].type == NUMBER_TYPE) result = pow(xr, tokens[i + 1].num_value);
+						if (tokens[i + 1].type == VARIABLE_TYPE) result = pow(xr, xr);
+					}
+
+					tokens[i - 1] = (Token) {NUMBER_TYPE, 'N', 0, result};
+					rearrange_array(tokens, quantity, i, 2);
+					quantity -= 2;			
 				}
 
-				if (tokens[i - 1].type == VARIABLE_TYPE) {
-					if (tokens[i + 1].type == NUMBER_TYPE) result = pow(xr, tokens[i + 1].num_value);
-					if (tokens[i + 1].type == VARIABLE_TYPE) result = pow(xr, xr);
-				}
-
-				tokens[i - 1] = (Token) {NUMBER_TYPE, 'N', 0, result};
-				rearrange_array(tokens, quantity, i, 2);
-				quantity -= 2;
 			}
 		}
 
@@ -476,7 +517,11 @@ double interpretator(Token* tokens_og, int* qty, double xr) {
 	}
 	*/
 	calculate(tokens, &token_quantity, xr);
-	
+
+	printf("RESULTADO: %.6lf\n", tokens[0].num_value);
+	for (int i = 0; i < token_quantity; i++) {
+		printf("Token[%d].type == %d || Token[%d].value == %c || Token[%d].operator == %d || Token[%d].num_value == %.6lf\n", i, tokens[i].type, i, tokens[i].value, i, tokens[i].operator, i, tokens[i].num_value);
+	}
 	return tokens[0].num_value;
 }
 
